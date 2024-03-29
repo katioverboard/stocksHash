@@ -27,7 +27,6 @@ unsigned long hashFunc(char* str) {
         i += str[j];
     return i % CAPACITY; // return number within capacity
 }
-
 ///////////////////////////////////////////////////////////////////
 /// HASH ITEM
 /// --> Entry in hash table that points to stock
@@ -139,6 +138,8 @@ int main() {
         break; // get out of endless loop
     } while (input != 8);
 
-
+    hashFunc("ab");
+    hashFunc("abc");
+    hashFunc("ab");
     return 0;
 }
