@@ -1,7 +1,9 @@
 #include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
 
 #define CAPACITY 5000   // size of hashtable
+
 ///////////////////////////////////////////////////////////////////
 /// STOCK
 ///
@@ -11,6 +13,7 @@ typedef struct stock {
     double high;
     double low;
     double close;
+    double adjClose;
     double volume;
 } stock;
 
@@ -20,10 +23,11 @@ typedef struct stock {
 unsigned long hashFunc(char* str) {
     unsigned long i = 0;
 
-    for(int j = 0; str[j]; j++)
+    for (int j = 0; str[j]; j++)
         i += str[j];
     return i % CAPACITY; // return number within capacity
 }
+
 ///////////////////////////////////////////////////////////////////
 /// HASH ITEM
 /// --> Entry in hash table that points to stock
@@ -35,9 +39,9 @@ typedef struct hashItem {
 // create new item
 hashItem* newItem(char* key, char* value) {
     // allocate memory
-    hashItem* item = (hashItem*) malloc(sizeof(hashItem));
-    item->key = (char*) malloc(strlen(key) + 1);
-    item->value = (char*) malloc(strlen(value) + 1);
+    hashItem* item = (hashItem *) malloc(sizeof(hashItem));
+    item->key = (char *) malloc(strlen(key) + 1);
+    item->value = (char *) malloc(strlen(value) + 1);
     // assign values to item
     strcpy(item->key, key);
     strcpy(item->value, value);
@@ -47,16 +51,33 @@ hashItem* newItem(char* key, char* value) {
 ///////////////////////////////////////////////////////////////////
 /// HASH TABLE
 typedef struct hashTable {
-    hashItem** items;   // double pointer --> get stock
+    hashItem** items; // double pointer --> get stock
     int size;
     int count;
 } hashTable;
 
 ///////////////////////////////////////////////////////////////////
-int main() {
+/// READ CSV
+///
 
-    hashFunc("ab");
-    hashFunc("abc");
-    hashFunc("ab");
+
+///////////////////////////////////////////////////////////////////
+int main() {
+    // open file --> need to be in cmake folder
+    FILE* stream = fopen("test.csv", "r");
+    char line[1024];    // number of zeilen in file
+
+    if (!stream) {
+        printf("Can't open file\n");
+    }
+    // read file
+    while (fgets(line, sizeof(line), stream)) {
+        // get one line
+        char* token = strtok(line, ","); //divide into tokens, divided by ","
+        while (token != NULL) {
+            printf("%s\n", token);
+            token = strtok(NULL, ","); // reset to get next token in line
+        }
+    }
     return 0;
 }
