@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#define CAPACITY 5000   // size of hashtable
+#define CAPACITY 1000   // size of hashtable
 
 ///////////////////////////////////////////////////////////////////
 /// STOCK
@@ -27,7 +27,6 @@ unsigned long hashFunc(char* str) {
         i += str[j];
     return i % CAPACITY; // return number within capacity
 }
-
 ///////////////////////////////////////////////////////////////////
 /// HASH ITEM
 /// --> Entry in hash table that points to stock
@@ -62,10 +61,44 @@ typedef struct hashTable {
 
 
 ///////////////////////////////////////////////////////////////////
-int main() {
+/// ADD STOCKS
+/// --> get name, WKN, abbr. + add to aktien.csv
+void addStock() {
+    FILE* stockList = fopen("aktien.csv", "a");
+    if (!stockList) {
+        printf("\nCouldn't open file");
+        return;
+    }
+    // variables to write into file
+    char nameInp[10];
+    char abbr[5];
+    int WKN;
+    printf("\nEnter Name: ");
+    scanf("%s", &nameInp );
+    printf("\nEnter WKN: ");
+    scanf("%d", &WKN);
+    printf("\nEnter Abbreviation: ");
+    scanf("%s", &abbr);
+
+    // write into file if everything was added
+    if (*nameInp && WKN && abbr) {
+        printf("%s\t%d\t%s", nameInp, WKN, abbr);
+        fprintf(stockList, "%s,%d,%s\n", nameInp, WKN, abbr);
+        // close file
+        fclose(stockList);
+        return;
+    }
+    // else: error
+    printf("\nError!");
+}
+///
+///////////////////////////////////////////////////////////////////
+///
+/// PRINT STOCKS
+void printStock(){
     // open file --> need to be in cmake folder
     FILE* stream = fopen("test.csv", "r");
-    char line[1024];    // number of zeilen in file
+    char line[1024]; // number of zeilen in file
 
     if (!stream) {
         printf("Can't open file\n");
@@ -79,5 +112,34 @@ int main() {
             token = strtok(NULL, ","); // reset to get next token in line
         }
     }
+}
+///////////////////////////////////////////////////////////////////
+
+int main() {
+    // menu for actions
+    int input;
+    do {
+        //print actions
+        printf("\n1: ADD\n2: DEL\n3: IMPORT\n4: SEARCH\n5: PLOT\n6: SAVE\n7: LOAD\n8: QUIT\nYour Action:");
+        scanf("%d", &input);
+        switch (input) {
+            // breaks: get out of switch
+            case 1:
+                // add stock to list
+                addStock();
+            case 2:
+                // delete stock from list
+                printf("two");
+                break;
+            default:
+                printf("\nInvalid Number!");
+                break;
+        }
+        break; // get out of endless loop
+    } while (input != 8);
+
+    hashFunc("ab");
+    hashFunc("abc");
+    hashFunc("ab");
     return 0;
 }
