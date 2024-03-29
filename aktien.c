@@ -63,9 +63,25 @@ typedef struct hashTable {
 
 ///////////////////////////////////////////////////////////////////
 int main() {
+    // menu for actions
+    int input;
+    do {
+        //print actions
+        printf("\n1: ADD\n2: DEL\n3: IMPORT\n4: SEARCH\n5: PLOT\n6: SAVE\n7: LOAD\n8: QUIT\nYour Action:");
+        scanf(&input, "%d");
+        switch (input) {    // breaks: get out of switch
+            case 1:
+                printf("one");
+                break;
+            case 2:
+                printf("two");
+                break;
+        }
+        break;  // get out of endless loop
+    } while (input != 8);
     // open file --> need to be in cmake folder
     FILE* stream = fopen("test.csv", "r");
-    char line[1024];    // number of zeilen in file
+    char line[1024]; // number of zeilen in file
 
     if (!stream) {
         printf("Can't open file\n");
