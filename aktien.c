@@ -1,8 +1,10 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <math.h>
 
-#define CAPACITY 1000   // size of hashtable
+#define CAPACITY 2000   // size of hashtable
+const char* line[1024]; // amount of lines in aktien.csv
 
 ///////////////////////////////////////////////////////////////////
 /// STOCK
@@ -20,35 +22,39 @@ typedef struct stock {
 ///////////////////////////////////////////////////////////////////
 /// HASH FUNCTION
 /// --> function to calculate index in table
-unsigned long hashFunc(char* str) {
-    unsigned long i = 0;
-
-    for (int j = 0; str[j]; j++)
-        i += str[j];
-    return i % CAPACITY; // return number within capacity
+int hashFunc(char* str) {
+    unsigned long int i = 0;
+    for (int j = 0; str[j]; j++) {
+        i += str[j] * pow(j, strlen(str)-j);
+    }
+    return (int) i % CAPACITY; // return number within capacity
 }
 ///////////////////////////////////////////////////////////////////
 /// HASH ITEM
 /// --> Entry in hash table that points to stock
 typedef struct hashItem {
-    char* key;
-    char* value;
+    char name[128];
+    char symbol[5];     // kürzel
+    char wkn[12];
+    char altEntry[8];   // pointer to struct with symbol only
+    char filename[132]; // pointer to file with last 30
+    //kurswerte
 } hashItem;
-
-// create new item
-hashItem* newItem(char* key, char* value) {
+hashItem* newItem(char name[],char symbol[],char wkn[],char altEntry[]) {
     // allocate memory
     hashItem* item = (hashItem *) malloc(sizeof(hashItem));
-    item->key = (char *) malloc(strlen(key) + 1);
-    item->value = (char *) malloc(strlen(value) + 1);
+
     // assign values to item
-    strcpy(item->key, key);
-    strcpy(item->value, value);
+    strcpy(item->name, name);
+    strcpy(item->symbol, symbol);
+    strcpy(item->wkn, wkn);
+    strcpy(item->altEntry, altEntry);
     return item;
 }
 
 ///////////////////////////////////////////////////////////////////
 /// HASH TABLE
+/// --> in main?
 typedef struct hashTable {
     hashItem** items; // double pointer --> get stock
     int size;
@@ -58,10 +64,8 @@ typedef struct hashTable {
 ///////////////////////////////////////////////////////////////////
 /// READ CSV
 ///
-
-
 ///////////////////////////////////////////////////////////////////
-/// ADD STOCKS
+/// 1: ADD STOCKS
 /// --> get name, WKN, abbr. + add to aktien.csv
 void addStock() {
     FILE* stockList = fopen("aktien.csv", "a");
@@ -91,13 +95,90 @@ void addStock() {
     // else: error
     printf("\nError!");
 }
-///
 ///////////////////////////////////////////////////////////////////
+/// 2: DELETE STOCK
+/// --> print aktien.csv + select to be deleted
+void deleteStock(){
+
+    // open file --> need to be in cmake folder
+    FILE* stockList = fopen("aktien.csv", "r");
+
+    if (!stockList) {
+        printf("Can't open file\n");
+    }
+    // read file
+    printf("\nAvailable Stocks:\n");
+    int count = 0;
+    char line[1024]; // number of zeilen in file
+
+    // print only name of stock
+    while(fgets(line, sizeof(line), stockList)){
+        char* token = strtok(line, ",");
+        printf("%d: %s\n", ++count, token);
+    }
+
+    // select stock to delete
+    printf("\nSelect stock to delete: ");
+    int selectedStock;
+    scanf("%d", &selectedStock);
+
+    // reset pointer to beginning   // needed?
+    fseek(stockList, 0, SEEK_SET);
+
+    // create temp file for non-deleted stocks
+    FILE* tmpFile = fopen("tmp.csv", "w");
+    if(!tmpFile){
+        printf("\nCouldn't create temp file!");
+        fclose(stockList);
+        return;
+    }
+    // copy from original to tmp
+    int currentStock = 0;
+    while(fgets(line, sizeof (line), stockList)){
+        ++currentStock;
+        if(currentStock != selectedStock){  // leave selected out
+            fputs(line, tmpFile);
+        }
+    }
+    // close files
+    fclose(stockList);
+    fclose(tmpFile);
+
+    // delete og file + rename
+    remove("aktien.csv");
+    if(rename("tmp.csv", "aktien.csv") != 0){
+        printf("\nCouldn't rename file!");
+    } else {
+        printf("\nStock deleted successfully!");
+    }
+}
+///////////////////////////////////////////////////////////////////
+/// 3: IMPORT STOCK
 ///
+void importStock(){
+    FILE* stockList = fopen("aktien.csv", "r");
+    if (!stockList) {
+        printf("\nCouldn't open file");
+        return;
+    }
+    // Print available stocks for selection
+    printf("\nAvailable Stocks:\n");
+    char line[1024];
+    int count = 0;
+    while (fgets(line, sizeof(line), stockList)) {
+        char* token = strtok(line, ",");
+        printf("%d. %s\n", ++count, token);
+    }
+    // get stock selection
+    printf("\nWhich stock do you want to import? ");
+    int selectedStock;
+    scanf("%d", &selectedStock);
+}
+///////////////////////////////////////////////////////////////////
 /// PRINT STOCKS
 void printStock(){
     // open file --> need to be in cmake folder
-    FILE* stream = fopen("test.csv", "r");
+    FILE* stream = fopen("aktien.csv", "r");
     char line[1024]; // number of zeilen in file
 
     if (!stream) {
@@ -114,8 +195,22 @@ void printStock(){
     }
 }
 ///////////////////////////////////////////////////////////////////
+/// SEARCH STOCKS
+void searchstock(struct hashItem ** hashtable){
+    char keyword[124];
+    printf("\nWelche Aktie suchen sie?");
+    scanf(" %124s",keyword);
+    if(!strcmp(hashtable[hashFunc(keyword)]->name,keyword)||!strcmp(hashtable[hashFunc(keyword)]->symbol,keyword)){
+        //print stocks
+    } else {
+        printf("\nDiese Aktie existiert nicht.");
+    }
+}
+///////////////////////////////////////////////////////////////////
 
 int main() {
+    struct hashItem *hashtable[CAPACITY] = {NULL};
+    hashtable[50] = newItem("test","GOOG","zufall","false");
     // menu for actions
     int input;
     do {
@@ -127,9 +222,16 @@ int main() {
             case 1:
                 // add stock to list
                 addStock();
+                break;
             case 2:
                 // delete stock from list
-                printf("two");
+                deleteStock();
+                break;
+            case 3:
+                printStock();
+                break;
+            case 4:
+                searchstock(&hashtable);
                 break;
             default:
                 printf("\nInvalid Number!");
