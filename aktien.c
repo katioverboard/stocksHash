@@ -209,7 +209,12 @@ void searchstock(struct hashItem ** hashtable){
 ///////////////////////////////////////////////////////////////////
 /// SAVE
 void savetable(struct hashItem ** hashtable){
-    FILE* savefile = fopen("backup.csv","w");
+    char filename[124];
+    printf("\nWie soll die Datei genannt werden?");
+    scanf(" %s",filename);
+    strcat(filename,".csv");
+
+    FILE* savefile = fopen(filename,"w");
     for (int i = 0; i < CAPACITY; ++i) {
         if(hashtable[i]){
             fprintf(savefile,"%d,%s,%s,%s,%s,%s\n", i, hashtable[i]->name, hashtable[i]->symbol, hashtable[i]->wkn,hashtable[i]->stockprice, hashtable[i]->altEntry);
@@ -218,15 +223,81 @@ void savetable(struct hashItem ** hashtable){
         }
     }
     fclose(savefile);
-    printf("\nTable saved");
+    printf("\nHashtable gespeichert.");
 }
-
+///////////////////////////////////////////////////////////////////
+/// RESTORE
+void loadfrombackup(struct hashItem ** hashtable){
+    //clear table
+    for (int i = 0; i < CAPACITY; ++i) {
+        hashtable[i] = NULL;
+    }
+    //get info and merge to filename
+    char filename[124];
+    printf("\nWelche Datei soll geladen werden???");
+    scanf(" %s",filename);
+    strcat(filename,".csv");
+    //open file and check existence
+    FILE* savefile = fopen(filename,"r");
+    if(!savefile){
+        printf("\nDie Datei ist nicht vorhanden.");
+        return;
+    }
+    char line1[512];
+    //check each line for data and apply it.
+    //i know this is ugly as hell but it took me 90 minutes
+    //to find my mistake and now im too lazy to make it prettier
+    //again.
+    for (int i = 0; i < CAPACITY; ++i) {
+        fgets(line1, sizeof(line1), savefile);
+        if(strlen(line1)>4){
+            hashtable[i] = newItem("fill","fill","fill","fill");
+            char* token = strtok(line1,",");
+            int counter = 0;
+            while (token != NULL){
+                switch (counter) {
+                    case 1:
+                        strcpy(hashtable[i]->name,token);
+                        token = strtok(NULL, ",");
+                        break;
+                    case 2:
+                        strcpy(hashtable[i]->name,token);
+                        token = strtok(NULL, ",");
+                        break;
+                    case 3:
+                        strcpy(hashtable[i]->symbol,token);
+                        token = strtok(NULL, ",");
+                        break;
+                    case 4:
+                        strcpy(hashtable[i]->wkn,token);
+                        token = strtok(NULL, ",");
+                        break;
+                    case 5:
+                        strcpy(hashtable[i]->stockprice,token);
+                        token = strtok(NULL, ",");
+                        break;
+                    case 6:
+                        strcpy(hashtable[i]->altEntry,token);
+                        token = strtok(NULL, ",");
+                        break;
+                    default:
+                        break;
+                }
+                counter++;
+                if(counter>6){
+                    counter = 0;
+                }
+            }
+        }
+    }
+    printf("\nDone");
+}
 ///////////////////////////////////////////////////////////////////
 
 int main() {
     struct hashItem *hashtable[CAPACITY] = {NULL};
-    hashtable[50] = newItem("test","GOOG","zufall","false");
-    strcpy(hashtable[50]->stockprice, "noch nicht wichtig");
+    //hashtable[50] = newItem("test","GOOG","zufall","false");
+    //strcpy(hashtable[50]->stockprice, "noch nicht wichtig");
     // menu for actions
     int input;
     do {
@@ -251,6 +322,10 @@ int main() {
                 break;
             case 6:
                 savetable(&hashtable);
+                break;
+            case 7:
+                loadfrombackup(&hashtable);
+                break;
             default:
                 printf("\nInvalid Number!");
                 break;
