@@ -37,7 +37,7 @@ typedef struct hashItem {
     char symbol[5];     // kürzel
     char wkn[12];
     char altEntry[8];   // pointer to struct with symbol only
-    char filename[132]; // pointer to file with last 30
+    char stockprice[132]; // pointer to file with last 30
     //kurswerte
 } hashItem;
 hashItem* newItem(char name[],char symbol[],char wkn[],char altEntry[]) {
@@ -207,10 +207,26 @@ void searchstock(struct hashItem ** hashtable){
     }
 }
 ///////////////////////////////////////////////////////////////////
+/// SAVE
+void savetable(struct hashItem ** hashtable){
+    FILE* savefile = fopen("backup.csv","w");
+    for (int i = 0; i < CAPACITY; ++i) {
+        if(hashtable[i]){
+            fprintf(savefile,"%d,%s,%s,%s,%s,%s\n", i, hashtable[i]->name, hashtable[i]->symbol, hashtable[i]->wkn,hashtable[i]->stockprice, hashtable[i]->altEntry);
+        }else{
+            fprintf(savefile,"%d\n",i);
+        }
+    }
+    fclose(savefile);
+    printf("\nTable saved");
+}
+
+///////////////////////////////////////////////////////////////////
 
 int main() {
     struct hashItem *hashtable[CAPACITY] = {NULL};
     hashtable[50] = newItem("test","GOOG","zufall","false");
+    strcpy(hashtable[50]->stockprice, "noch nicht wichtig");
     // menu for actions
     int input;
     do {
@@ -233,6 +249,8 @@ int main() {
             case 4:
                 searchstock(&hashtable);
                 break;
+            case 6:
+                savetable(&hashtable);
             default:
                 printf("\nInvalid Number!");
                 break;
